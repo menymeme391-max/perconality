@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار الشخصية: كرتون أم مشاهير؟</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #fff;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .option-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            border-color: #4cc9f0;
+        }
+        .hidden { display: none; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .animate-slide { animation: slideIn 0.4s ease forwards; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container" class="w-full max-w-2xl glass-card p-8 text-center">
+        <!-- Step 1: Selection Screen -->
+        <div id="selection-screen">
+            <h1 class="text-4xl font-900 mb-6 text-cyan-400">أي عالم تختار؟</h1>
+            <p class="mb-8 text-gray-300">قبل أن نبدأ، حدد نوع الشخصيات التي تود مقارنة نفسك بها:</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button onclick="setCategory('cartoon')" class="p-6 rounded-2xl bg-indigo-600 hover:bg-indigo-500 transition-all">
+                    <div class="text-5xl mb-3">🎬</div>
+                    <div class="text-xl font-bold">عالم الكرتون</div>
+                    <p class="text-sm opacity-80">شخصيات ديزني، أنمي، وكرتون زمان</p>
+                </button>
+                <button onclick="setCategory('live')" class="p-6 rounded-2xl bg-rose-600 hover:bg-rose-500 transition-all">
+                    <div class="text-5xl mb-3">🌟</div>
+                    <div class="text-xl font-bold">أفلام ومسلسلات</div>
+                    <p class="text-sm opacity-80">أبطال هوليود وشخصيات السينما</p>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 2: Quiz Screen -->
+        <div id="quiz-screen" class="hidden animate-slide">
+            <div class="mb-6 flex justify-between items-center text-sm">
+                <span id="progress-text" class="text-cyan-400 font-bold">السؤال 1 / 25</span>
+                <div class="w-2/3 bg-gray-700 rounded-full h-3">
+                    <div id="progress-bar" class="bg-cyan-500 h-3 rounded-full transition-all duration-500" style="width: 4%"></div>
+                </div>
+            </div>
+            <h2 id="question-text" class="text-2xl font-bold mb-8 h-16">جاري التحميل...</h2>
+            <div id="options-container" class="grid grid-cols-1 gap-3">
+                <!-- Options injected here -->
+            </div>
+        </div>
+
+        <!-- Step 3: Result Screen -->
+        <div id="result-screen" class="hidden animate-slide">
+            <div id="result-confetti" class="text-6xl mb-4">✨</div>
+            <h2 class="text-xl text-gray-400 mb-2">أنت تشبه تماماً...</h2>
+            <h1 id="character-name" class="text-5xl font-900 text-cyan-400 mb-6 uppercase tracking-wider">البطل</h1>
+            <div class="p-6 bg-white/5 rounded-2xl mb-8">
+                <p id="character-desc" class="text-lg leading-relaxed text-gray-200 italic">وصف الشخصية...</p>
+            </div>
+            <button onclick="location.reload()" class="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 px-12 py-4 rounded-full font-bold text-xl shadow-xl transition-all">
+                تجربة عالم آخر
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let selectedCategory = '';
+        let currentQuestionIndex = 0;
+        let scores = { bold: 0, calm: 0, funny: 0, smart: 0, dark: 0 };
+
+        const questions = [
+            { q: "ما هو رد فعلك الأول عند مواجهة خطر مفاجئ؟", opts: [
+                { t: "أواجه مباشرة دون خوف", s: { bold: 2 } },
+                { t: "أبحث عن حل ذكي للهرب", s: { smart: 2 } },
+                { t: "أطلق نكتة لأخفف التوتر", s: { funny: 2 } },
+                { t: "أراقب بصمت وأنتظر اللحظة المناسبة", s: { dark: 2 } }
+            ]},
+            { q: "ما هي القوة الخارقة التي تتمناها؟", opts: [
+                { t: "القوة البدنية الهائلة", s: { bold: 2 } },
+                { t: "الاختفاء والغموض", s: { dark: 2 } },
+                { t: "قراءة العقول", s: { smart: 2 } },
+                { t: "القدرة على إضحاك الجميع", s: { funny: 2 } }
+            ]},
+            { q: "في أي وقت من اليوم تشعر بنشاط أكبر؟", opts: [
+                { t: "الفجر والصباح الباكر", s: { calm: 2 } },
+                { t: "منتصف الظهيرة", s: { bold: 1, funny: 1 } },
+                { t: "وقت الغروب", s: { smart: 2 } },
+                { t: "في منتصف الليل", s: { dark: 2 } }
+            ]},
+            { q: "كيف تتعامل مع أصدقائك؟", opts: [
+                { t: "أنا القائد الذي يوجههم", s: { bold: 2 } },
+                { t: "أنا الحكيم الذي ينصحهم", s: { smart: 2 } },
+                { t: "أنا الذي يضحكهم دائماً", s: { funny: 2 } },
+                { t: "أنا المستمع الهادئ", s: { calm: 2 } }
+            ]},
+            { q: "ما هو لونك المفضل من بين هذه؟", opts: [
+                { t: "الأحمر الناري", s: { bold: 2 } },
+                { t: "الأسود الغامض", s: { dark: 2 } },
+                { t: "الأزرق الهادئ", s: { calm: 2 } },
+                { t: "الأصفر المشرق", s: { funny: 2 } }
+            ]},
+            // إضافة أسئلة حتى نصل لـ 25 (اختصاراً للمنطق سأكرر أنماطاً متنوعة)
+            { q: "ما هو نوع الكتب أو الأفلام المفضل لديك؟", opts: [{ t: "أكشن", s: { bold: 2 } }, { t: "كوميدي", s: { funny: 2 } }, { t: "دراما", s: { calm: 2 } }, { t: "غموض", s: { dark: 2 } }]},
+            { q: "إذا وجدت محفظة في الشارع، ماذا تفعل؟", opts: [{ t: "أبحث عن صاحبها فوراً", s: { calm: 2 } }, { t: "أسلمها للشرطة", s: { bold: 1, smart: 1 } }, { t: "أحاول معرفة ما فيها بذكاء", s: { dark: 1, smart: 1 } }, { t: "أسأل من حولي بمزاح", s: { funny: 1 } }]},
+            { q: "كيف تصف غرفتك؟", opts: [{ t: "مرتبة جداً", s: { smart: 2 } }, { t: "فوضوية مريحة", s: { funny: 2 } }, { t: "بسيطة جداً", s: { calm: 2 } }, { t: "مظلمة ومنظمة", s: { dark: 2 } }]},
+            { q: "ماذا تفعل في عطلة نهاية الأسبوع؟", opts: [{ t: "رياضة خطرة", s: { bold: 2 } }, { t: "نوم طويل", s: { calm: 2 } }, { t: "حفلة مع الأصدقاء", s: { funny: 2 } }, { t: "دراسة أو قراءة", s: { smart: 2 } }]},
+            { q: "لو كنت حيواناً، ماذا ستكون؟", opts: [{ t: "أسد", s: { bold: 2 } }, { t: "بومة", s: { smart: 2 } }, { t: "قطة", s: { calm: 2 } }, { t: "ذئب", s: { dark: 2 } }]},
+            { q: "كيف ترى الفشل؟", opts: [{ t: "مجرد بداية لنجاح أكبر", s: { bold: 2 } }, { t: "درس تعليمي", s: { smart: 2 } }, { t: "موقف مضحك سأحكيه لاحقاً", s: { funny: 2 } }, { t: "سر لا يجب أن يعرفه أحد", s: { dark: 2 } }]},
+            { q: "ما هو طعامك المفضل؟", opts: [{ t: "حار جداً", s: { bold: 2 } }, { t: "حلويات", s: { funny: 2 } }, { t: "صحي", s: { calm: 2 } }, { t: "طعام غريب ومميز", s: { dark: 2 } }]},
+            { q: "ماذا تفعل لو تعطل هاتفك؟", opts: [{ t: "أحاول إصلاحه بنفسي", s: { smart: 2 } }, { t: "أغضب بشدة", s: { bold: 2 } }, { t: "أستمتع بالهدوء", s: { calm: 2 } }, { t: "أخترع وسيلة تواصل مضحكة", s: { funny: 2 } }]},
+            { q: "ما هي أهم صفة في الصديق؟", opts: [{ t: "الوفاء", s: { calm: 2 } }, { t: "الذكاء", s: { smart: 2 } }, { t: "المرح", s: { funny: 2 } }, { t: "القوة", s: { bold: 2 } }]},
+            { q: "كيف تتعامل مع الغرباء؟", opts: [{ t: "بتحفظ شديد", s: { dark: 2 } }, { t: "بكل ود ولطف", s: { calm: 2 } }, { t: "بثقة زائدة", s: { bold: 2 } }, { t: "بمزاح سريع", s: { funny: 2 } }]},
+            { q: "أين تفضل العيش؟", opts: [{ t: "فوق جبل", s: { bold: 2 } }, { t: "في جزيرة", s: { calm: 2 } }, { t: "في مدينة لا تنام", s: { funny: 2, smart: 1 } }, { t: "في قلعة منعزلة", s: { dark: 2 } }]},
+            { q: "ما هو شعورك تجاه التغيير؟", opts: [{ t: "أعشقه", s: { bold: 2 } }, { t: "أقلق منه", s: { calm: 2 } }, { t: "أدرسه بعناية", s: { smart: 2 } }, { t: "أتعايش معه بسخرية", s: { funny: 2 } }]},
+            { q: "لو عرض عليك السفر للقمر، هل توافق؟", opts: [{ t: "طبعاً فوراً", s: { bold: 2 } }, { t: "فقط لو كان هناك انترنت", s: { funny: 2 } }, { t: "بعد حساب المخاطر", s: { smart: 2 } }, { t: "أفضل البقاء في المنزل", s: { calm: 2 } }]},
+            { q: "ماذا تفعل لو ربحت مليون دولار؟", opts: [{ t: "أستثمرها بذكاء", s: { smart: 2 } }, { t: "أصرفها على المغامرات", s: { bold: 2 } }, { t: "أوزعها على المحتاجين", s: { calm: 2 } }, { t: "أشتري جزيرة خاصة", s: { dark: 2 } }]},
+            { q: "كيف تنهي يومك المتعب؟", opts: [{ t: "بالرياضة", s: { bold: 2 } }, { t: "بفيلم كوميدي", s: { funny: 2 } }, { t: "بالتأمل", s: { calm: 2 } }, { t: "بالتفكير في أخطائي", s: { dark: 2 } }]},
+            { q: "ما هو رد فعلك تجاه النقد؟", opts: [{ t: "أستفيد منه", s: { smart: 2 } }, { t: "أتجاهله تماماً", s: { bold: 2 } }, { t: "أرد بنكتة", s: { funny: 2 } }, { t: "أحلله لأسابيع", s: { dark: 2 } }]},
+            { q: "ما هي وسيلة النقل المفضلة؟", opts: [{ t: "دراجة نارية", s: { bold: 2 } }, { t: "طائرة خاصة", s: { dark: 2, smart: 1 } }, { t: "سير على الأقدام", s: { calm: 2 } }, { t: "سيارة دفع رباعي", s: { bold: 1 } }]},
+            { q: "ماذا تختار ليكون اسمك المستعار؟", opts: [{ t: "الصقر", s: { bold: 2 } }, { t: "الشبح", s: { dark: 2 } }, { t: "الحكيم", s: { smart: 2 } }, { t: "المهرج", s: { funny: 2 } }]},
+            { q: "ما هو الشيء الذي لا تستغني عنه؟", opts: [{ t: "كتاب", s: { smart: 2 } }, { t: "سماعات", s: { calm: 2 } }, { t: "حقيبة سفر", s: { bold: 2 } }, { t: "مرآة", s: { funny: 1 } }]},
+            { q: "كلمة أخيرة تصفك؟", opts: [{ t: "شجاع", s: { bold: 2 } }, { t: "غامض", s: { dark: 2 } }, { t: "مبتسم", s: { funny: 2 } }, { t: "هادئ", s: { calm: 2 } }]}
+        ];
+
+        const characterDatabase = {
+            cartoon: [
+                { name: "غوكو (دراغون بول)", trait: "bold", desc: "أنت شجاع، قوي، ولا تستسلم أبداً مهما كانت التحديات. قلبك طيب ولكن قوتك لا يستهان بها!" },
+                { name: "إل (مذكرة الموت)", trait: "smart", desc: "عبقري، تحلل كل شيء، وتسبق الآخرين بخطوات. ذكاؤك هو سلاحك الأقوى." },
+                { name: "سبونج بوب", trait: "funny", desc: "أنت مصدر السعادة لكل من حولك. عفوي، محب للحياة، وتجد الضحكة في أصعب المواقف." },
+                { name: "سلاحف النينجا (ليوناردو)", trait: "calm", desc: "هادئ، متزن، وتمتلك روح القيادة بالفطرة. أنت السند الذي يلجأ إليه الجميع." },
+                { name: "أوتشيها ساسكي", trait: "dark", desc: "غامض، قوي، وتفضل العمل بمفردك. لديك ماضٍ أو أسرار تجعلك مميزاً ومنفرداً." }
+            ],
+            live: [
+                { name: "جون ويك", trait: "bold", desc: "أنت شخص لا يعرف المستحيل. عندما تضع هدفاً أمامك، تصله مهما كلف الأمر. شجاعتك صلبة." },
+                { name: "شيرلوك هولمز", trait: "smart", desc: "ملاحظتك دقيقة جداً. لا شيء يغيب عن بالك وتستطيع حل أعقد المشكلات بمجرد التفكير." },
+                { name: "جاك سبارو", trait: "funny", desc: "غريب الأطوار بشكل ممتع! حياتك مغامرة كوميدية، وتخرج من المشاكل بطرق لا تخطر على بال أحد." },
+                { name: "فورست غامب", trait: "calm", desc: "أنت شخص نقي القلب، بسيط في تعاملك، وعظيم في تأثيرك. هدوؤك هو سر نجاحك في الحياة." },
+                { name: "الجوكر", trait: "dark", desc: "أنت ترى العالم من منظور مختلف تماماً. ذكاؤك حاد ولكن يميل نحو الغموض والتمرد على القواعد." }
+            ]
+        };
+
+        function setCategory(cat) {
+            selectedCategory = cat;
+            document.getElementById('selection-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestionIndex];
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('progress-text').innerText = `السؤال ${currentQuestionIndex + 1} / 25`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / 25) * 100}%`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            q.opts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-4 text-right rounded-xl font-bold mb-2 transition-all";
+                btn.innerText = opt.t;
+                btn.onclick = () => handleAnswer(opt.s);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(traitScores) {
+            for (let trait in traitScores) {
+                scores[trait] += traitScores[trait];
+            }
+
+            currentQuestionIndex++;
+            if (currentQuestionIndex < 25) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            let maxTrait = 'bold';
+            let maxVal = -1;
+            for (let t in scores) {
+                if (scores[t] > maxVal) {
+                    maxVal = scores[t];
+                    maxTrait = t;
+                }
+            }
+
+            const db = characterDatabase[selectedCategory];
+            const character = db.find(c => c.trait === maxTrait) || db[0];
+
+            document.getElementById('character-name').innerText = character.name;
+            document.getElementById('character-desc').innerText = character.desc;
+        }
+    </script>
+</body>
+</html>
